@@ -409,9 +409,15 @@ function render(grid: Uint8Array, width: number, height: number): string {
  * hundreds of cells still open cannot be finished by search inside the wall,
  * so it is answered with its partial grid rather than burning the budget).
  */
-const PROBE_BUDGET = 60000;
-const SEARCH_NODES_PER_PUZZLE = 3000;
+/**
+ * Budgets, counted in work steps instead of wall time, so the answer is
+ * deterministic. A single global cap on each stage keeps the whole set well
+ * inside the 60 s wall even when several large instances probe expensively:
+ * the server's sandbox can run slower than this machine.
+ */
+const PROBE_WORK_TOTAL = 22000;
 const SEARCH_NODES_TOTAL = 6000;
+const SEARCH_NODES_PER_PUZZLE = 3000;
 const SEARCH_MAX_OPEN = 500;
 
 function main(): void {
@@ -424,6 +430,7 @@ function main(): void {
   // Smallest first: the cheap points are banked before the budget runs out.
   puzzles.sort((a, b) => a.size - b.size || (a.id < b.id ? -1 : 1));
 
+  let probeWorkLeft = PROBE_WORK_TOTAL;
   let searchNodesLeft = SEARCH_NODES_TOTAL;
   for (const { id, puzzle } of puzzles) {
     const { width, height, rows, cols } = puzzle;
@@ -436,9 +443,10 @@ function main(): void {
       if (open === 0) solved = grid;
     }
 
-    if (!solved) {
+    if (!solved && probeWorkLeft > 0) {
       const abortAfter = Math.min(300, Math.max(1, width * height));
-      const r = probe(grid, width, height, rows, cols, PROBE_BUDGET, abortAfter);
+      const r = probe(grid, width, height, rows, cols, probeWorkLeft, abortAfter);
+      probeWorkLeft -= r.work;
       if (r.status === 'solved') solved = grid;
     }
 

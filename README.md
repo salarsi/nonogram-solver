@@ -51,7 +51,7 @@ one line a row, `#` filled and `.` empty.
 ## Practice score
 
 On the kit's ten practice instances the solver answers all ten in the stated
-format and solves the six smaller ones (15–50 a side) in about 12 s; the four
+format and solves the six smaller ones (15–50 a side) in under ten seconds; the four
 60–70 instances are dense, uniquely-solvable drawings whose line structure
 leaves almost nothing to propagation, and are answered with a valid partial
 grid. See `screenshots/`.
